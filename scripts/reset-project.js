@@ -2,7 +2,7 @@
 
 /**
  * This script is used to reset the project to a blank state.
- * It deletes or moves the /src and /scripts directories to /example based on user input and creates a new /src/app directory with an index.tsx and _layout.tsx file.
+ * It deletes or moves the /src and /scripts directories to /example based on user input and creates blank screens for React Navigation.
  * Demo images in /assets/images are deleted or moved along with them.
  * You can remove the `reset-project` script from package.json and safely delete this file after running it.
  */
@@ -14,7 +14,7 @@ const readline = require("readline");
 const root = process.cwd();
 const oldDirs = ["src", "scripts"];
 const exampleDir = "example";
-const newAppDir = "src/app";
+const newScreensDir = "src/screens";
 const exampleDirPath = path.join(root, exampleDir);
 // Demo images and folders used only by the files in /src
 const exampleAssets = [
@@ -31,10 +31,10 @@ const exampleAssets = [
 
 const indexContent = `import { Text, View, StyleSheet } from "react-native";
 
-export default function Index() {
+export default function HomeScreen() {
   return (
     <View style={styles.container}>
-      <Text>Edit src/app/index.tsx to edit this screen.</Text>
+      <Text>Edit src/screens/HomeScreen.tsx to edit this screen.</Text>
     </View>
   );
 }
@@ -48,10 +48,41 @@ const styles = StyleSheet.create({
 });
 `;
 
-const layoutContent = `import { Stack } from "expo-router";
+const exploreContent = `import { Text, View, StyleSheet } from "react-native";
 
-export default function RootLayout() {
-  return <Stack />;
+export default function ExploreScreen() {
+  return (
+    <View style={styles.container}>
+      <Text>Edit src/screens/ExploreScreen.tsx to edit this screen.</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+});
+`;
+
+const appContent = `import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+import { NavigationContainer } from "@react-navigation/native";
+import HomeScreen from "./src/screens/HomeScreen";
+import ExploreScreen from "./src/screens/ExploreScreen";
+
+const Tab = createBottomTabNavigator();
+
+export default function App() {
+  return (
+    <NavigationContainer>
+      <Tab.Navigator screenOptions={{ headerShown: false }}>
+        <Tab.Screen name="Home" component={HomeScreen} />
+        <Tab.Screen name="Explore" component={ExploreScreen} />
+      </Tab.Navigator>
+    </NavigationContainer>
+  );
 }
 `;
 
@@ -103,24 +134,25 @@ const moveDirectories = async (userInput) => {
       }
     }
 
-    // Create new /src/app directory
-    const newAppDirPath = path.join(root, newAppDir);
-    await fs.promises.mkdir(newAppDirPath, { recursive: true });
-    console.log("\n📁 New /src/app directory created.");
+    // Create new /src/screens directory
+    const newScreensDirPath = path.join(root, newScreensDir);
+    await fs.promises.mkdir(newScreensDirPath, { recursive: true });
+    console.log("\n📁 New /src/screens directory created.");
 
-    // Create index.tsx
-    const indexPath = path.join(newAppDirPath, "index.tsx");
+    const indexPath = path.join(newScreensDirPath, "HomeScreen.tsx");
     await fs.promises.writeFile(indexPath, indexContent);
-    console.log("📄 src/app/index.tsx created.");
+    console.log("📄 src/screens/HomeScreen.tsx created.");
 
-    // Create _layout.tsx
-    const layoutPath = path.join(newAppDirPath, "_layout.tsx");
-    await fs.promises.writeFile(layoutPath, layoutContent);
-    console.log("📄 src/app/_layout.tsx created.");
+    const explorePath = path.join(newScreensDirPath, "ExploreScreen.tsx");
+    await fs.promises.writeFile(explorePath, exploreContent);
+    console.log("📄 src/screens/ExploreScreen.tsx created.");
+
+    await fs.promises.writeFile(path.join(root, "App.js"), appContent);
+    console.log("📄 App.js configured with React Navigation.");
 
     console.log("\n✅ Project reset complete. Next steps:");
     console.log(
-      `1. Run \`npx expo start\` to start a development server.\n2. Edit src/app/index.tsx to edit the main screen.\n3. Put all your application code in /src, only screens and layout files should be in /src/app.${
+      `1. Run \`npx expo start\` to start a development server.\n2. Edit src/screens/HomeScreen.tsx to edit the Home screen.\n3. Put application code in /src and configure navigation in App.js.${
         userInput === "y"
           ? `\n4. Delete the /${exampleDir} directory when you're done referencing it.`
           : ""

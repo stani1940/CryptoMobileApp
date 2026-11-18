@@ -1,6 +1,5 @@
-import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInUp } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BalanceCard } from "@/components/balance-card";
@@ -67,8 +66,6 @@ export function FinanceDashboard() {
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <StatusBar style="light" />
-      <Stack.Screen options={{ headerShown: false }} />
-
       <View style={styles.header}>
         <View style={styles.profile}>
           <View style={styles.avatar}>
