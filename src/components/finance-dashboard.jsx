@@ -1,20 +1,9 @@
-import { StatusBar } from "expo-status-bar";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { useMemo } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInUp } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BalanceCard } from "@/components/balance-card";
-
-const colors = {
-  background: "#09090b",
-  surface: "#18181b",
-  border: "#27272a",
-  muted: "#a1a1aa",
-  subtle: "#71717a",
-  white: "#ffffff",
-  green: "#34d399",
-  red: "#f87171",
-  purple: "#a78bfa",
-};
+import { useTheme } from "@/contexts/theme-context";
 
 const assets = [
   {
@@ -63,9 +52,11 @@ const actions = [
 ];
 
 export function FinanceDashboard() {
+  const { mode, colors, toggleTheme } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
-      <StatusBar style="light" />
       <View style={styles.header}>
         <View style={styles.profile}>
           <View style={styles.avatar}>
@@ -76,10 +67,16 @@ export function FinanceDashboard() {
             <Text style={styles.name}>TestUser</Text>
           </View>
         </View>
-        <View style={styles.notificationButton}>
-          <Text style={styles.bell}>🔔</Text>
-          <View style={styles.notificationDot} />
-        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Switch to ${mode === "dark" ? "light" : "dark"} mode`}
+          accessibilityHint="Changes the app's color theme"
+          onPress={toggleTheme}
+          style={styles.themeToggleButton}
+        >
+          <Text style={styles.themeToggleIcon}>{mode === "dark" ? "☀" : "☾"}</Text>
+          <Text style={styles.themeToggleLabel}>Theme</Text>
+        </Pressable>
       </View>
 
       <ScrollView
@@ -177,7 +174,8 @@ export function FinanceDashboard() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors) {
+  return StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.background,
@@ -204,10 +202,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#3f3f46",
+    borderColor: colors.border,
   },
   avatarText: {
-    color: colors.white,
+    color: colors.text,
     fontSize: 16,
     fontWeight: "700",
   },
@@ -218,34 +216,31 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   name: {
-    color: colors.white,
+    color: colors.text,
     fontSize: 18,
     fontWeight: "700",
   },
-  notificationButton: {
-    width: 40,
+  themeToggleButton: {
+    flexDirection: "row",
+    minWidth: 86,
     height: 40,
+    paddingHorizontal: 12,
     borderRadius: 20,
     backgroundColor: colors.surface,
     alignItems: "center",
     justifyContent: "center",
+    gap: 6,
     borderWidth: 1,
     borderColor: colors.border,
   },
-  bell: {
-    color: colors.white,
+  themeToggleIcon: {
+    color: colors.text,
     fontSize: 20,
   },
-  notificationDot: {
-    position: "absolute",
-    top: 8,
-    right: 9,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: "#ef4444",
-    borderWidth: 1,
-    borderColor: colors.surface,
+  themeToggleLabel: {
+    color: colors.text,
+    fontSize: 12,
+    fontWeight: "600",
   },
   scrollView: {
     flex: 1,
@@ -286,7 +281,7 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   sectionTitle: {
-    color: colors.white,
+    color: colors.text,
     fontSize: 20,
     fontWeight: "700",
     marginBottom: 14,
@@ -326,7 +321,7 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   assetName: {
-    color: colors.white,
+    color: colors.text,
     fontSize: 14,
     fontWeight: "700",
   },
@@ -339,7 +334,7 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   assetPrice: {
-    color: colors.white,
+    color: colors.text,
     fontSize: 13,
     fontWeight: "700",
   },
@@ -383,9 +378,10 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
   newsHeadline: {
-    color: colors.white,
+    color: colors.text,
     fontSize: 13,
     fontWeight: "700",
     lineHeight: 19,
   },
-});
+  });
+}

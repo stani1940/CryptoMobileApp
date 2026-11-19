@@ -6,9 +6,10 @@ import {
 } from '@react-navigation/native';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useColorScheme, Image, StyleSheet } from 'react-native';
+import { Image, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { ThemeProvider, useTheme } from './src/contexts/theme-context';
 import { AnimatedSplashOverlay } from './src/components/animated-icon';
 import HomeScreen from './src/screens/HomeScreen';
 import ExploreScreen from './src/screens/ExploreScreen';
@@ -18,10 +19,27 @@ const Tab = createBottomTabNavigator();
 SplashScreen.preventAutoHideAsync();
 
 export default function App() {
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === 'dark';
-  const navigationTheme = isDark ? DarkTheme : DefaultTheme;
-  const colors = navigationTheme.colors;
+  return (
+    <ThemeProvider>
+      <AppContent />
+    </ThemeProvider>
+  );
+}
+
+function AppContent() {
+  const { mode, colors } = useTheme();
+  const isDark = mode === 'dark';
+  const baseNavigationTheme = isDark ? DarkTheme : DefaultTheme;
+  const navigationTheme = {
+    ...baseNavigationTheme,
+    colors: {
+      ...baseNavigationTheme.colors,
+      background: colors.background,
+      card: colors.backgroundElement,
+      text: colors.text,
+      border: colors.border,
+    },
+  };
 
   return (
     <SafeAreaProvider>
@@ -30,10 +48,10 @@ export default function App() {
         <Tab.Navigator
           screenOptions={{
             headerShown: false,
-            tabBarActiveTintColor: colors.primary,
+            tabBarActiveTintColor: colors.purple,
             tabBarInactiveTintColor: colors.text,
             tabBarStyle: {
-              backgroundColor: colors.card,
+              backgroundColor: colors.backgroundElement,
               borderTopColor: colors.border,
             },
           }}

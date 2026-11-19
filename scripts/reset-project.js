@@ -34,7 +34,7 @@ const indexContent = `import { Text, View, StyleSheet } from "react-native";
 export default function HomeScreen() {
   return (
     <View style={styles.container}>
-      <Text>Edit src/screens/HomeScreen.tsx to edit this screen.</Text>
+      <Text>Edit src/screens/HomeScreen.jsx to edit this screen.</Text>
     </View>
   );
 }
@@ -53,7 +53,7 @@ const exploreContent = `import { Text, View, StyleSheet } from "react-native";
 export default function ExploreScreen() {
   return (
     <View style={styles.container}>
-      <Text>Edit src/screens/ExploreScreen.tsx to edit this screen.</Text>
+      <Text>Edit src/screens/ExploreScreen.jsx to edit this screen.</Text>
     </View>
   );
 }
@@ -139,20 +139,20 @@ const moveDirectories = async (userInput) => {
     await fs.promises.mkdir(newScreensDirPath, { recursive: true });
     console.log("\n📁 New /src/screens directory created.");
 
-    const indexPath = path.join(newScreensDirPath, "HomeScreen.tsx");
+    const indexPath = path.join(newScreensDirPath, "HomeScreen.jsx");
     await fs.promises.writeFile(indexPath, indexContent);
-    console.log("📄 src/screens/HomeScreen.tsx created.");
+    console.log("📄 src/screens/HomeScreen.jsx created.");
 
-    const explorePath = path.join(newScreensDirPath, "ExploreScreen.tsx");
+    const explorePath = path.join(newScreensDirPath, "ExploreScreen.jsx");
     await fs.promises.writeFile(explorePath, exploreContent);
-    console.log("📄 src/screens/ExploreScreen.tsx created.");
+    console.log("📄 src/screens/ExploreScreen.jsx created.");
 
     await fs.promises.writeFile(path.join(root, "App.js"), appContent);
     console.log("📄 App.js configured with React Navigation.");
 
     console.log("\n✅ Project reset complete. Next steps:");
     console.log(
-      `1. Run \`npx expo start\` to start a development server.\n2. Edit src/screens/HomeScreen.tsx to edit the Home screen.\n3. Put application code in /src and configure navigation in App.js.${
+      `1. Run \`npx expo start\` to start a development server.\n2. Edit src/screens/HomeScreen.jsx to edit the Home screen.\n3. Put application code in /src and configure navigation in App.js.${
         userInput === "y"
           ? `\n4. Delete the /${exampleDir} directory when you're done referencing it.`
           : ""

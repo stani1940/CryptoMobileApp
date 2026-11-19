@@ -6,10 +6,10 @@ import { ThemedText } from './themed-text';
 import { ThemedView } from './themed-view';
 
 import { Spacing } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useTheme } from '@/contexts/theme-context';
 
 export function WebBadge() {
-  const colorScheme = useColorScheme();
+  const { mode } = useTheme();
 
   return (
     <ThemedView style={styles.container}>
@@ -18,7 +18,7 @@ export function WebBadge() {
       </ThemedText>
       <Image
         source={
-          colorScheme === 'dark'
+          mode === 'dark'
             ? require('@/assets/images/expo-badge-white.png')
             : require('@/assets/images/expo-badge.png')
         }

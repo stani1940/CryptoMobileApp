@@ -1,11 +1,14 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
+import { useTheme } from "@/contexts/theme-context";
 
 const chartHeights = [30, 42, 36, 54, 46, 68, 57, 78, 64, 88, 74, 100];
 
 export function BalanceCard() {
   const [balanceVisible, setBalanceVisible] = useState(true);
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   return (
     <Animated.View entering={FadeInDown.delay(200).springify()} style={styles.card}>
@@ -57,7 +60,8 @@ export function BalanceCard() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors) {
+  return StyleSheet.create({
   card: {
     height: 220,
     marginTop: 8,
@@ -66,8 +70,8 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: "#3f3f46",
-    backgroundColor: "#18181b",
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
   glow: {
     position: "absolute",
@@ -90,7 +94,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   label: {
-    color: "#a1a1aa",
+    color: colors.muted,
     fontSize: 13,
     fontWeight: "500",
   },
@@ -103,7 +107,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#34d39926",
   },
   changeText: {
-    color: "#34d399",
+    color: colors.green,
     fontSize: 10,
     fontWeight: "700",
   },
@@ -112,14 +116,14 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   visibilityText: {
-    color: "#71717a",
+    color: colors.subtle,
     fontSize: 10,
     fontWeight: "700",
     letterSpacing: 0.6,
   },
   balance: {
     marginTop: 6,
-    color: "#ffffff",
+    color: colors.text,
     fontSize: 32,
     fontWeight: "700",
     letterSpacing: -0.5,
@@ -160,13 +164,14 @@ const styles = StyleSheet.create({
     backgroundColor: "#10b981",
   },
   caption: {
-    color: "#a1a1aa",
+    color: colors.muted,
     fontSize: 11,
     lineHeight: 17,
   },
   chartIcon: {
-    color: "#a78bfa",
+    color: colors.purple,
     fontSize: 24,
     fontWeight: "600",
   },
-});
+  });
+}

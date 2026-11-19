@@ -23,7 +23,7 @@ In the output, you'll find options to open the app in a
 - [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
 - [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
 
-Navigation is managed by [React Navigation](https://reactnavigation.org/docs/getting-started/). The tabs are configured in `App.js`; the Home and Explore screens are in `src/screens`.
+Navigation is managed by [React Navigation](https://reactnavigation.org/docs/getting-started/). The tabs are configured in `App.js`; the JSX screens are in `src/screens`. The app follows the device theme by default; use the sun/moon button on the Home screen to switch between light and dark themes manually.
 
 ## Get a fresh project
 
@@ -39,7 +39,6 @@ This command will move the starter code to the **example** directory and create 
 
 - To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
 - If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
 
 ## Learn more
 
