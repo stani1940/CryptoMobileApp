@@ -9,10 +9,12 @@ import { StatusBar } from 'expo-status-bar';
 import { Image, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { AuthProvider, useAuth } from './src/contexts/auth-context';
 import { ThemeProvider, useTheme } from './src/contexts/theme-context';
 import { AnimatedSplashOverlay } from './src/components/animated-icon';
 import HomeScreen from './src/screens/HomeScreen';
 import ExploreScreen from './src/screens/ExploreScreen';
+import RegisterScreen from './src/screens/RegisterScreen';
 
 const Tab = createBottomTabNavigator();
 
@@ -21,13 +23,16 @@ SplashScreen.preventAutoHideAsync();
 export default function App() {
   return (
     <ThemeProvider>
-      <AppContent />
+      <AuthProvider>
+        <AppContent />
+      </AuthProvider>
     </ThemeProvider>
   );
 }
 
 function AppContent() {
   const { mode, colors } = useTheme();
+  const { session } = useAuth();
   const isDark = mode === 'dark';
   const baseNavigationTheme = isDark ? DarkTheme : DefaultTheme;
   const navigationTheme = {
@@ -43,45 +48,49 @@ function AppContent() {
 
   return (
     <SafeAreaProvider>
-      <NavigationContainer theme={navigationTheme}>
-        <StatusBar style={isDark ? 'light' : 'dark'} />
-        <Tab.Navigator
-          screenOptions={{
-            headerShown: false,
-            tabBarActiveTintColor: colors.purple,
-            tabBarInactiveTintColor: colors.text,
-            tabBarStyle: {
-              backgroundColor: colors.backgroundElement,
-              borderTopColor: colors.border,
-            },
-          }}
-        >
-          <Tab.Screen
-            name="Home"
-            component={HomeScreen}
-            options={{
-              tabBarIcon: ({ color }) => (
-                <Image
-                  source={require('./assets/images/tabIcons/home.png')}
-                  style={[styles.tabIcon, { tintColor: color }]}
-                />
-              ),
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      {session ? (
+        <NavigationContainer theme={navigationTheme}>
+          <Tab.Navigator
+            screenOptions={{
+              headerShown: false,
+              tabBarActiveTintColor: colors.purple,
+              tabBarInactiveTintColor: colors.text,
+              tabBarStyle: {
+                backgroundColor: colors.backgroundElement,
+                borderTopColor: colors.border,
+              },
             }}
-          />
-          <Tab.Screen
-            name="Explore"
-            component={ExploreScreen}
-            options={{
-              tabBarIcon: ({ color }) => (
-                <Image
-                  source={require('./assets/images/tabIcons/explore.png')}
-                  style={[styles.tabIcon, { tintColor: color }]}
-                />
-              ),
-            }}
-          />
-        </Tab.Navigator>
-      </NavigationContainer>
+          >
+            <Tab.Screen
+              name="Home"
+              component={HomeScreen}
+              options={{
+                tabBarIcon: ({ color }) => (
+                  <Image
+                    source={require('./assets/images/tabIcons/home.png')}
+                    style={[styles.tabIcon, { tintColor: color }]}
+                  />
+                ),
+              }}
+            />
+            <Tab.Screen
+              name="Explore"
+              component={ExploreScreen}
+              options={{
+                tabBarIcon: ({ color }) => (
+                  <Image
+                    source={require('./assets/images/tabIcons/explore.png')}
+                    style={[styles.tabIcon, { tintColor: color }]}
+                  />
+                ),
+              }}
+            />
+          </Tab.Navigator>
+        </NavigationContainer>
+      ) : (
+        <RegisterScreen />
+      )}
       <AnimatedSplashOverlay />
     </SafeAreaProvider>
   );
