@@ -12,10 +12,11 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AuthHeader } from '@/components/auth-header';
 import { useAuth } from '@/contexts/auth-context';
 import { useTheme } from '@/contexts/theme-context';
 
-export default function RegisterScreen() {
+export default function RegisterScreen({ onModeChange }) {
   const { colors } = useTheme();
   const { activateSession, isSigningUp, signUp } = useAuth();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -67,7 +68,7 @@ export default function RegisterScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.form}>
-          <Text style={styles.eyebrow}>CRYPTOMOBILE</Text>
+          <AuthHeader activeMode="register" onModeChange={onModeChange} />
           <Text style={styles.title}>Create an account</Text>
           <Text style={styles.subtitle}>
             Sign up with your email and password to continue.
@@ -123,6 +124,7 @@ export default function RegisterScreen() {
               <Text style={styles.submitButtonText}>Create account</Text>
             )}
           </Pressable>
+
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -145,13 +147,6 @@ function createStyles(colors) {
       width: '100%',
       maxWidth: 440,
       alignSelf: 'center',
-    },
-    eyebrow: {
-      color: colors.purple,
-      fontSize: 12,
-      fontWeight: '700',
-      letterSpacing: 1.5,
-      marginBottom: 12,
     },
     title: {
       color: colors.text,

@@ -1,4 +1,5 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { useState } from 'react';
 import {
   DarkTheme,
   DefaultTheme,
@@ -14,6 +15,7 @@ import { ThemeProvider, useTheme } from './src/contexts/theme-context';
 import { AnimatedSplashOverlay } from './src/components/animated-icon';
 import HomeScreen from './src/screens/HomeScreen';
 import ExploreScreen from './src/screens/ExploreScreen';
+import LoginScreen from './src/screens/LoginScreen';
 import RegisterScreen from './src/screens/RegisterScreen';
 
 const Tab = createBottomTabNavigator();
@@ -33,6 +35,7 @@ export default function App() {
 function AppContent() {
   const { mode, colors } = useTheme();
   const { session } = useAuth();
+  const [authScreen, setAuthScreen] = useState('register');
   const isDark = mode === 'dark';
   const baseNavigationTheme = isDark ? DarkTheme : DefaultTheme;
   const navigationTheme = {
@@ -88,8 +91,10 @@ function AppContent() {
             />
           </Tab.Navigator>
         </NavigationContainer>
+      ) : authScreen === 'login' ? (
+        <LoginScreen onModeChange={setAuthScreen} />
       ) : (
-        <RegisterScreen />
+        <RegisterScreen onModeChange={setAuthScreen} />
       )}
       <AnimatedSplashOverlay />
     </SafeAreaProvider>

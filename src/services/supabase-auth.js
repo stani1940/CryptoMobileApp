@@ -24,22 +24,22 @@ function getErrorMessage(data, fallback) {
   );
 }
 
-export async function signUpWithEmail(email, password) {
+async function requestAuth(path, credentials, fallbackMessage) {
   const { url, anonKey } = getSupabaseConfig();
 
-  const response = await fetch(`${url}/auth/v1/signup`, {
+  const response = await fetch(`${url}${path}`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       apikey: anonKey,
     },
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify(credentials),
   });
 
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(getErrorMessage(data, 'Registration failed'));
+    throw new Error(getErrorMessage(data, fallbackMessage));
   }
 
   const session =
@@ -47,6 +47,22 @@ export async function signUpWithEmail(email, password) {
     (data.access_token && data.refresh_token ? data : null);
 
   return { ...data, session };
+}
+
+export function signUpWithEmail(email, password) {
+  return requestAuth(
+    '/auth/v1/signup',
+    { email, password },
+    'Registration failed'
+  );
+}
+
+export function signInWithEmail(email, password) {
+  return requestAuth(
+    '/auth/v1/token?grant_type=password',
+    { email, password },
+    'Invalid email or password'
+  );
 }
 
 export async function signOutFromSupabase(accessToken) {

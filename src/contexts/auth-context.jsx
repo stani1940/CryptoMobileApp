@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useMemo, useState } from 'react
 
 import {
   signOutFromSupabase,
+  signInWithEmail,
   signUpWithEmail,
 } from '@/services/supabase-auth';
 
@@ -9,8 +10,24 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
+  const [isSigningIn, setIsSigningIn] = useState(false);
   const [isSigningUp, setIsSigningUp] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
+
+  const signIn = useCallback(async (email, password) => {
+    setIsSigningIn(true);
+
+    try {
+      const data = await signInWithEmail(email, password);
+      if (!data.session) {
+        throw new Error('Supabase did not return an active session.');
+      }
+
+      setSession(data.session);
+    } finally {
+      setIsSigningIn(false);
+    }
+  }, []);
 
   const signUp = useCallback(async (email, password) => {
     setIsSigningUp(true);
@@ -44,13 +61,24 @@ export function AuthProvider({ children }) {
   const value = useMemo(
     () => ({
       session,
+      isSigningIn,
       isSigningUp,
       isSigningOut,
+      signIn,
       signUp,
       activateSession,
       signOut,
     }),
-    [session, isSigningUp, isSigningOut, signUp, activateSession, signOut]
+    [
+      session,
+      isSigningIn,
+      isSigningUp,
+      isSigningOut,
+      signIn,
+      signUp,
+      activateSession,
+      signOut,
+    ]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
