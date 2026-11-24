@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   Alert,
   Platform,
@@ -11,45 +11,47 @@ import {
 import Animated, { FadeInUp } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BalanceCard } from "@/components/balance-card";
+import { MarketChartModal } from "@/components/market-chart-modal";
 import { useAuth } from "@/contexts/auth-context";
 import { useTheme } from "@/contexts/theme-context";
+import { useCryptoMarket } from "@/hooks/use-crypto-market";
+import { formatUsd } from "@/services/crypto-market";
 
 const assets = [
   {
-    id: "btc",
+    pair: "BTCUSDT",
+    symbol: "BTC",
     name: "Bitcoin",
-    amount: "0.8542 BTC",
-    value: "$28,450.00",
-    change: "+2.4%",
     color: "#f7931a",
     mark: "₿",
   },
   {
-    id: "eth",
+    pair: "ETHUSDT",
+    symbol: "ETH",
     name: "Ethereum",
-    amount: "4.256 ETH",
-    value: "$12,840.50",
-    change: "+1.8%",
     color: "#818cf8",
     mark: "Ξ",
   },
   {
-    id: "sol",
+    pair: "SOLUSDT",
+    symbol: "SOL",
     name: "Solana",
-    amount: "24.50 SOL",
-    value: "$3,920.00",
-    change: "-0.6%",
     color: "#c084fc",
     mark: "S",
   },
   {
-    id: "usdt",
-    name: "Tether",
-    amount: "2,500 USDT",
-    value: "$2,500.00",
-    change: "+0.1%",
-    color: "#34d399",
-    mark: "₮",
+    pair: "BNBUSDT",
+    symbol: "BNB",
+    name: "BNB",
+    color: "#f0b90b",
+    mark: "B",
+  },
+  {
+    pair: "XRPUSDT",
+    symbol: "XRP",
+    name: "XRP",
+    color: "#22a9e0",
+    mark: "X",
   },
 ];
 
@@ -63,7 +65,13 @@ const actions = [
 export function FinanceDashboard() {
   const { mode, colors, toggleTheme } = useTheme();
   const { isSigningOut, signOut } = useAuth();
+  const { prices, isLoading, connectionStatus, errorMessage } = useCryptoMarket();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const priceByPair = useMemo(
+    () => new Map(prices.map((ticker) => [ticker.pair, ticker])),
+    [prices]
+  );
+  const [selectedAsset, setSelectedAsset] = useState(null);
 
   async function handleSignOut() {
     try {
@@ -127,7 +135,7 @@ export function FinanceDashboard() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        <BalanceCard />
+        <BalanceCard ticker={priceByPair.get("BTCUSDT")} />
 
         <View style={styles.actions}>
           {actions.map((action) => (
@@ -148,48 +156,68 @@ export function FinanceDashboard() {
         </View>
 
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Your Assets</Text>
-          <Text style={styles.seeAll}>See All</Text>
+          <Text style={styles.sectionTitle}>Market Prices</Text>
+          <Text style={styles.seeAll}>
+            {connectionStatus === "live"
+              ? "LIVE"
+              : connectionStatus === "reconnecting"
+                ? "RECONNECTING"
+                : "CONNECTING"}
+          </Text>
         </View>
+        {errorMessage ? (
+          <Text accessibilityRole="alert" style={styles.marketError}>
+            {errorMessage}
+          </Text>
+        ) : null}
         <View style={styles.assetList}>
-          {assets.map((asset, index) => (
-            <Animated.View
-              key={asset.id}
-              entering={FadeInUp.delay(150 + index * 80).springify()}
-            >
-              <View style={styles.assetRow}>
-                <View
-                  style={[
-                    styles.assetIcon,
-                    { backgroundColor: `${asset.color}20` },
-                  ]}
+          {assets.map((asset, index) => {
+            const ticker = priceByPair.get(asset.pair);
+
+            return (
+              <Animated.View
+                key={asset.pair}
+                entering={FadeInUp.delay(150 + index * 80).springify()}
+              >
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`View ${asset.name} chart`}
+                  onPress={() => setSelectedAsset(asset)}
+                  style={styles.assetRow}
                 >
-                  <Text style={[styles.assetMark, { color: asset.color }]}>
-                    {asset.mark}
-                  </Text>
-                </View>
-                <View style={styles.assetDetails}>
-                  <Text style={styles.assetName}>{asset.name}</Text>
-                  <Text style={styles.assetAmount}>{asset.amount}</Text>
-                </View>
-                <View style={styles.assetValue}>
-                  <Text style={styles.assetPrice}>{asset.value}</Text>
-                  <Text
+                  <View
                     style={[
-                      styles.assetChange,
-                      {
-                        color: asset.change.startsWith("-")
-                          ? colors.red
-                          : colors.green,
-                      },
+                      styles.assetIcon,
+                      { backgroundColor: `${asset.color}20` },
                     ]}
                   >
-                    {asset.change}
-                  </Text>
-                </View>
-              </View>
-            </Animated.View>
-          ))}
+                    <Text style={[styles.assetMark, { color: asset.color }]}>
+                      {asset.mark}
+                    </Text>
+                  </View>
+                  <View style={styles.assetDetails}>
+                    <Text style={styles.assetName}>{asset.name}</Text>
+                    <Text style={styles.assetAmount}>{asset.symbol}/USDT</Text>
+                  </View>
+                  <View style={styles.assetValue}>
+                    <Text style={styles.assetPrice}>
+                      {ticker ? formatUsd(ticker.price) : isLoading ? "Loading..." : "--"}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.assetChange,
+                        { color: (ticker?.change24h ?? 0) < 0 ? colors.red : colors.green },
+                      ]}
+                    >
+                      {ticker
+                        ? `${ticker.change24h > 0 ? "+" : ""}${ticker.change24h.toFixed(2)}%`
+                        : "--"}
+                    </Text>
+                  </View>
+                </Pressable>
+              </Animated.View>
+            );
+          })}
         </View>
 
         <Text style={styles.sectionTitle}>Market Updates</Text>
@@ -213,6 +241,12 @@ export function FinanceDashboard() {
           ))}
         </ScrollView>
       </ScrollView>
+      <MarketChartModal
+        asset={selectedAsset}
+        ticker={selectedAsset ? priceByPair.get(selectedAsset.pair) : null}
+        visible={selectedAsset !== null}
+        onClose={() => setSelectedAsset(null)}
+      />
     </SafeAreaView>
   );
 }
@@ -359,6 +393,11 @@ function createStyles(colors) {
     color: colors.subtle,
     fontSize: 13,
     fontWeight: "600",
+  },
+  marketError: {
+    color: colors.red,
+    fontSize: 12,
+    marginBottom: 12,
   },
   assetList: {
     gap: 8,
