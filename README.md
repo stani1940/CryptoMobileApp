@@ -25,6 +25,23 @@ In the output, you'll find options to open the app in a
 
 Navigation is managed by [React Navigation](https://reactnavigation.org/docs/getting-started/). The tabs are configured in `App.js`; the JSX screens are in `src/screens`. The app follows the device theme by default; use the sun/moon button on the Home screen to switch between light and dark themes manually.
 
+## Android build and run
+
+```bash
+# Prebuild, build the APK and install the app on a connected Android device
+npx expo run:android
+
+# Generate the native android and ios directories
+npx expo prebuild
+
+# Generate a debug APK
+cd android
+./gradlew assembleDebug
+
+# Generate a release app bundle
+./gradlew bundleRelease
+```
+
 ## Get a fresh project
 
 When you're ready, run:
