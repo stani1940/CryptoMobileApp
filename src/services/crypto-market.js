@@ -1,6 +1,8 @@
+import { CRYPTO_ASSETS } from '@/constants/crypto-assets';
+
 const API_BASE_URL = 'https://api.binance.com/api/v3';
 
-export const COIN_PAIRS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT'];
+export const COIN_PAIRS = CRYPTO_ASSETS.map((asset) => asset.pair);
 
 const CHART_INTERVALS = ['1m', '5m', '15m', '1h', '4h', '1d'];
 const usdFormatter = new Intl.NumberFormat('en-US', {

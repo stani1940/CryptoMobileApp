@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Alert,
   Platform,
@@ -12,48 +12,16 @@ import Animated, { FadeInUp } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BalanceCard } from "@/components/balance-card";
 import { MarketChartModal } from "@/components/market-chart-modal";
+import { CRYPTO_ASSETS } from "@/constants/crypto-assets";
 import { useAuth } from "@/contexts/auth-context";
 import { useTheme } from "@/contexts/theme-context";
 import { useCryptoMarket } from "@/hooks/use-crypto-market";
+import { AddCryptoScreen } from "@/screens/AddCryptoScreen";
 import { formatUsd } from "@/services/crypto-market";
-
-const assets = [
-  {
-    pair: "BTCUSDT",
-    symbol: "BTC",
-    name: "Bitcoin",
-    color: "#f7931a",
-    mark: "₿",
-  },
-  {
-    pair: "ETHUSDT",
-    symbol: "ETH",
-    name: "Ethereum",
-    color: "#818cf8",
-    mark: "Ξ",
-  },
-  {
-    pair: "SOLUSDT",
-    symbol: "SOL",
-    name: "Solana",
-    color: "#c084fc",
-    mark: "S",
-  },
-  {
-    pair: "BNBUSDT",
-    symbol: "BNB",
-    name: "BNB",
-    color: "#f0b90b",
-    mark: "B",
-  },
-  {
-    pair: "XRPUSDT",
-    symbol: "XRP",
-    name: "XRP",
-    color: "#22a9e0",
-    mark: "X",
-  },
-];
+import {
+  addUserCryptoAsset,
+  fetchUserCryptoAssets,
+} from "@/services/user-crypto-assets";
 
 const actions = [
   { label: "Send", icon: "↑", color: "#a78bfa" },
@@ -62,16 +30,112 @@ const actions = [
   { label: "Buy", icon: "+", color: "#fbbf24" },
 ];
 
+const DEFAULT_ASSET_PAIRS = CRYPTO_ASSETS.slice(0, 5).map((asset) => asset.pair);
+
 export function FinanceDashboard() {
   const { mode, colors, toggleTheme } = useTheme();
-  const { isSigningOut, signOut } = useAuth();
+  const { isSigningOut, session, signOut } = useAuth();
   const { prices, isLoading, connectionStatus, errorMessage } = useCryptoMarket();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const accessToken = session?.access_token;
+  const userId = session?.user?.id;
   const priceByPair = useMemo(
     () => new Map(prices.map((ticker) => [ticker.pair, ticker])),
     [prices]
   );
+  const [assetPreferences, setAssetPreferences] = useState(null);
   const [selectedAsset, setSelectedAsset] = useState(null);
+  const [isAddCryptoVisible, setIsAddCryptoVisible] = useState(false);
+  const preferencesBelongToUser = assetPreferences?.userId === userId;
+  const selectedAssetPairs = preferencesBelongToUser
+    ? assetPreferences.pairs
+    : DEFAULT_ASSET_PAIRS;
+  const assetPreferencesError = preferencesBelongToUser
+    ? assetPreferences.error
+    : "";
+  const isLoadingAssetPreferences = Boolean(
+    accessToken && userId && !preferencesBelongToUser
+  );
+  const assets = useMemo(
+    () => CRYPTO_ASSETS.filter((asset) => selectedAssetPairs.includes(asset.pair)),
+    [selectedAssetPairs]
+  );
+
+  useEffect(() => {
+    let active = true;
+
+    if (!accessToken || !userId) {
+      return undefined;
+    }
+
+    fetchUserCryptoAssets(accessToken, userId)
+      .then((savedPairs) => {
+        if (!active) {
+          return;
+        }
+
+        const supportedPairs = new Set(CRYPTO_ASSETS.map((asset) => asset.pair));
+        const selectedPairs = new Set(DEFAULT_ASSET_PAIRS);
+        savedPairs.forEach((pair) => {
+          if (supportedPairs.has(pair)) {
+            selectedPairs.add(pair);
+          }
+        });
+        setAssetPreferences({
+          userId,
+          pairs: [...selectedPairs],
+          error: "",
+        });
+      })
+      .catch((error) => {
+        if (active) {
+          setAssetPreferences({
+            userId,
+            pairs: DEFAULT_ASSET_PAIRS,
+            error:
+              error.message || "Unable to load saved dashboard currencies.",
+          });
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [accessToken, userId]);
+
+  async function handleAddAsset(pair) {
+    if (selectedAssetPairs.includes(pair)) {
+      return;
+    }
+
+    try {
+      await addUserCryptoAsset(accessToken, userId, pair);
+      setAssetPreferences((currentPreferences) => {
+        const currentPairs =
+          currentPreferences?.userId === userId
+            ? currentPreferences.pairs
+            : DEFAULT_ASSET_PAIRS;
+
+        return {
+          userId,
+          pairs: currentPairs.includes(pair)
+            ? currentPairs
+            : [...currentPairs, pair],
+          error: "",
+        };
+      });
+    } catch (error) {
+      setAssetPreferences((currentPreferences) => ({
+        userId,
+        pairs:
+          currentPreferences?.userId === userId
+            ? currentPreferences.pairs
+            : DEFAULT_ASSET_PAIRS,
+        error: error.message || "Unable to save this dashboard currency.",
+      }));
+      throw error;
+    }
+  }
 
   async function handleSignOut() {
     try {
@@ -87,6 +151,17 @@ export function FinanceDashboard() {
         Alert.alert("Sign-out warning", message);
       }
     }
+  }
+
+  if (isAddCryptoVisible) {
+    return (
+      <AddCryptoScreen
+        onAddAsset={handleAddAsset}
+        onClose={() => setIsAddCryptoVisible(false)}
+        selectedAssetPairs={selectedAssetPairs}
+        visible
+      />
+    );
   }
 
   return (
@@ -157,17 +232,38 @@ export function FinanceDashboard() {
 
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Market Prices</Text>
-          <Text style={styles.seeAll}>
-            {connectionStatus === "live"
-              ? "LIVE"
-              : connectionStatus === "reconnecting"
-                ? "RECONNECTING"
-                : "CONNECTING"}
-          </Text>
+          <View style={styles.marketActions}>
+            <Text style={styles.seeAll}>
+              {connectionStatus === "live"
+                ? "LIVE"
+                : connectionStatus === "reconnecting"
+                  ? "RECONNECTING"
+                  : "CONNECTING"}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Add cryptocurrencies"
+              disabled={isLoadingAssetPreferences}
+              onPress={() => setIsAddCryptoVisible(true)}
+              style={[
+                styles.addCryptoButton,
+                isLoadingAssetPreferences && styles.addCryptoButtonDisabled,
+              ]}
+            >
+              <Text style={styles.addCryptoButtonText}>
+                {isLoadingAssetPreferences ? "Loading" : "+ Add"}
+              </Text>
+            </Pressable>
+          </View>
         </View>
         {errorMessage ? (
           <Text accessibilityRole="alert" style={styles.marketError}>
             {errorMessage}
+          </Text>
+        ) : null}
+        {assetPreferencesError ? (
+          <Text accessibilityRole="alert" style={styles.marketError}>
+            Saved dashboard currencies: {assetPreferencesError}
           </Text>
         ) : null}
         <View style={styles.assetList}>
@@ -383,16 +479,36 @@ function createStyles(colors) {
     justifyContent: "space-between",
     marginBottom: 14,
   },
+  marketActions: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 8,
+  },
   sectionTitle: {
     color: colors.text,
     fontSize: 20,
     fontWeight: "700",
-    marginBottom: 14,
   },
   seeAll: {
     color: colors.subtle,
     fontSize: 13,
     fontWeight: "600",
+  },
+  addCryptoButton: {
+    alignItems: "center",
+    backgroundColor: colors.purple,
+    borderRadius: 16,
+    justifyContent: "center",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  addCryptoButtonDisabled: {
+    opacity: 0.6,
+  },
+  addCryptoButtonText: {
+    color: "#FFFFFF",
+    fontSize: 12,
+    fontWeight: "700",
   },
   marketError: {
     color: colors.red,
