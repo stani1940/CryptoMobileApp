@@ -17,20 +17,30 @@ import { useAuth } from "@/contexts/auth-context";
 import { useTheme } from "@/contexts/theme-context";
 import { useCryptoMarket } from "@/hooks/use-crypto-market";
 import { AddCryptoScreen } from "@/screens/AddCryptoScreen";
+import { BuyCryptoScreen } from "@/screens/BuyCryptoScreen";
 import { formatUsd } from "@/services/crypto-market";
 import {
   addUserCryptoAsset,
   fetchUserCryptoAssets,
 } from "@/services/user-crypto-assets";
+import {
+  fetchVirtualPortfolio,
+  simulateCryptoPurchase,
+  STARTING_VIRTUAL_BALANCE_CENTS,
+} from "@/services/virtual-portfolio";
 
 const actions = [
+  { label: "Buy", icon: "+", color: "#fbbf24" },
   { label: "Send", icon: "↑", color: "#a78bfa" },
   { label: "Receive", icon: "↓", color: "#34d399" },
   { label: "Swap", icon: "⇄", color: "#60a5fa" },
-  { label: "Buy", icon: "+", color: "#fbbf24" },
 ];
 
 const DEFAULT_ASSET_PAIRS = CRYPTO_ASSETS.slice(0, 5).map((asset) => asset.pair);
+const DEFAULT_VIRTUAL_PORTFOLIO = {
+  balanceCents: STARTING_VIRTUAL_BALANCE_CENTS,
+  holdings: {},
+};
 
 export function FinanceDashboard() {
   const { mode, colors, toggleTheme } = useTheme();
@@ -44,8 +54,10 @@ export function FinanceDashboard() {
     [prices]
   );
   const [assetPreferences, setAssetPreferences] = useState(null);
+  const [portfolioState, setPortfolioState] = useState(null);
   const [selectedAsset, setSelectedAsset] = useState(null);
   const [isAddCryptoVisible, setIsAddCryptoVisible] = useState(false);
+  const [isBuyCryptoVisible, setIsBuyCryptoVisible] = useState(false);
   const preferencesBelongToUser = assetPreferences?.userId === userId;
   const selectedAssetPairs = preferencesBelongToUser
     ? assetPreferences.pairs
@@ -55,6 +67,16 @@ export function FinanceDashboard() {
     : "";
   const isLoadingAssetPreferences = Boolean(
     accessToken && userId && !preferencesBelongToUser
+  );
+  const portfolioBelongsToUser = portfolioState?.userId === userId;
+  const virtualPortfolio = portfolioBelongsToUser
+    ? portfolioState.portfolio
+    : DEFAULT_VIRTUAL_PORTFOLIO;
+  const virtualPortfolioError = portfolioBelongsToUser
+    ? portfolioState.error
+    : "";
+  const isLoadingVirtualPortfolio = Boolean(
+    accessToken && userId && !portfolioBelongsToUser
   );
   const assets = useMemo(
     () => CRYPTO_ASSETS.filter((asset) => selectedAssetPairs.includes(asset.pair)),
@@ -103,6 +125,34 @@ export function FinanceDashboard() {
     };
   }, [accessToken, userId]);
 
+  useEffect(() => {
+    let active = true;
+
+    if (!accessToken || !userId) {
+      return undefined;
+    }
+
+    fetchVirtualPortfolio(accessToken, userId)
+      .then((portfolio) => {
+        if (active) {
+          setPortfolioState({ userId, portfolio, error: "" });
+        }
+      })
+      .catch((error) => {
+        if (active) {
+          setPortfolioState({
+            userId,
+            portfolio: DEFAULT_VIRTUAL_PORTFOLIO,
+            error: error.message || "Unable to load your simulated portfolio.",
+          });
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [accessToken, userId]);
+
   async function handleAddAsset(pair) {
     if (selectedAssetPairs.includes(pair)) {
       return;
@@ -137,6 +187,50 @@ export function FinanceDashboard() {
     }
   }
 
+  async function handleBuyAsset(pair, amountCents) {
+    const ticker = priceByPair.get(pair);
+
+    if (!ticker || !Number.isFinite(ticker.price) || ticker.price <= 0) {
+      throw new Error("A live price is not available for this cryptocurrency.");
+    }
+
+    if (!Number.isInteger(amountCents) || amountCents < 100) {
+      throw new Error("The minimum simulated purchase is $1.00.");
+    }
+
+    if (amountCents > virtualPortfolio.balanceCents) {
+      throw new Error("There is not enough virtual cash for this purchase.");
+    }
+
+    try {
+      const purchase = await simulateCryptoPurchase(
+        accessToken,
+        pair,
+        amountCents,
+        ticker.price
+      );
+      setPortfolioState({
+        userId,
+        portfolio: {
+          balanceCents: purchase.balanceCents,
+          holdings: purchase.holdings,
+        },
+        error: "",
+      });
+      return purchase;
+    } catch (error) {
+      setPortfolioState((currentState) => ({
+        userId,
+        portfolio:
+          currentState?.userId === userId
+            ? currentState.portfolio
+            : DEFAULT_VIRTUAL_PORTFOLIO,
+        error: error.message || "Unable to save this simulated purchase.",
+      }));
+      throw error;
+    }
+  }
+
   async function handleSignOut() {
     try {
       await signOut();
@@ -159,6 +253,23 @@ export function FinanceDashboard() {
         onAddAsset={handleAddAsset}
         onClose={() => setIsAddCryptoVisible(false)}
         selectedAssetPairs={selectedAssetPairs}
+        visible
+      />
+    );
+  }
+
+  if (isBuyCryptoVisible) {
+    return (
+      <BuyCryptoScreen
+        balanceCents={virtualPortfolio.balanceCents}
+        holdings={virtualPortfolio.holdings}
+        isPricesLoading={isLoading}
+        isPortfolioLoading={isLoadingVirtualPortfolio}
+        onBuy={handleBuyAsset}
+        onClose={() => setIsBuyCryptoVisible(false)}
+        priceByPair={priceByPair}
+        portfolioError={virtualPortfolioError}
+        startingBalanceCents={STARTING_VIRTUAL_BALANCE_CENTS}
         visible
       />
     );
@@ -213,21 +324,52 @@ export function FinanceDashboard() {
         <BalanceCard ticker={priceByPair.get("BTCUSDT")} />
 
         <View style={styles.actions}>
-          {actions.map((action) => (
-            <View key={action.label} style={styles.action}>
-              <View
-                style={[
-                  styles.actionIcon,
-                  { backgroundColor: `${action.color}20` },
-                ]}
-              >
-                <Text style={[styles.actionGlyph, { color: action.color }]}>
-                  {action.icon}
-                </Text>
+          {actions.map((action) => {
+            const actionContent = (
+              <>
+                <View
+                  style={[
+                    styles.actionIcon,
+                    { backgroundColor: `${action.color}20` },
+                  ]}
+                >
+                  <Text style={[styles.actionGlyph, { color: action.color }]}>
+                    {action.icon}
+                  </Text>
+                </View>
+                <Text style={styles.actionLabel}>{action.label}</Text>
+              </>
+            );
+
+            if (action.label === "Buy") {
+              return (
+                <Pressable
+                  key={action.label}
+                  accessibilityRole="button"
+                  accessibilityLabel="Buy cryptocurrency with virtual money"
+                  disabled={isLoadingVirtualPortfolio}
+                  onPress={() => setIsBuyCryptoVisible(true)}
+                  style={[
+                    styles.action,
+                    isLoadingVirtualPortfolio && styles.addCryptoButtonDisabled,
+                  ]}
+                >
+                  <>
+                    {actionContent}
+                    {isLoadingVirtualPortfolio ? (
+                      <Text style={styles.actionLoading}>Loading...</Text>
+                    ) : null}
+                  </>
+                </Pressable>
+              );
+            }
+
+            return (
+              <View key={action.label} style={styles.action}>
+                {actionContent}
               </View>
-              <Text style={styles.actionLabel}>{action.label}</Text>
-            </View>
-          ))}
+            );
+          })}
         </View>
 
         <View style={styles.sectionHeader}>
@@ -264,6 +406,11 @@ export function FinanceDashboard() {
         {assetPreferencesError ? (
           <Text accessibilityRole="alert" style={styles.marketError}>
             Saved dashboard currencies: {assetPreferencesError}
+          </Text>
+        ) : null}
+        {virtualPortfolioError ? (
+          <Text accessibilityRole="alert" style={styles.marketError}>
+            Simulated portfolio: {virtualPortfolioError}
           </Text>
         ) : null}
         <View style={styles.assetList}>
@@ -472,6 +619,11 @@ function createStyles(colors) {
     color: colors.muted,
     fontSize: 12,
     fontWeight: "600",
+  },
+  actionLoading: {
+    color: colors.subtle,
+    fontSize: 9,
+    marginTop: -4,
   },
   sectionHeader: {
     flexDirection: "row",
