@@ -8,17 +8,20 @@
     "scheme": "cryptomobileapp",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "com.stan.CryptoMobileApp",
+      "supportsTablet": true
     },
     "android": {
+      "version": "1.0.0",
+      "package": "com.stan.CryptoMobileApp",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false,
-      "package": "com.anonymous.CryptoMobileApp"
+      "predictiveBackGestureEnabled": false
     },
     "web": {
       "output": "single",
