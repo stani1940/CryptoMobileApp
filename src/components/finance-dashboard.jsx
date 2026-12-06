@@ -49,7 +49,20 @@ export function FinanceDashboard() {
   const { prices, isLoading, connectionStatus, errorMessage } = useCryptoMarket();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const accessToken = session?.access_token;
-  const userId = session?.user?.id;
+  const user = session?.user;
+  const userId = user?.id;
+  const userDisplayName = [
+    user?.user_metadata?.full_name,
+    user?.user_metadata?.name,
+    user?.email,
+  ].find((value) => typeof value === "string" && value.trim())?.trim() || "Account";
+  const avatarInitials = userDisplayName
+    .split("@", 1)[0]
+    .split(/[\s._-]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join("") || "?";
   const priceByPair = useMemo(
     () => new Map(prices.map((ticker) => [ticker.pair, ticker])),
     [prices]
@@ -280,11 +293,11 @@ export function FinanceDashboard() {
       <View style={styles.header}>
         <View style={styles.profile}>
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>MZ</Text>
+            <Text style={styles.avatarText}>{avatarInitials}</Text>
           </View>
           <View>
             <Text style={styles.greeting}>GOOD MORNING</Text>
-            <Text style={styles.name}>TestUser</Text>
+            <Text style={styles.name}>{userDisplayName}</Text>
           </View>
         </View>
         <View style={styles.headerActions}>
