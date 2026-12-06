@@ -542,27 +542,6 @@ export function FinanceDashboard() {
             );
           })}
         </View>
-
-        <Text style={styles.sectionTitle}>Market Updates</Text>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.newsList}
-        >
-          {[1, 2, 3].map((item) => (
-            <View key={item} style={styles.newsCard}>
-              <View style={styles.newsHeader}>
-                <View style={styles.newsBadge}>
-                  <Text style={styles.newsBadgeText}>CRYPTO NEWS</Text>
-                </View>
-                <Text style={styles.newsTime}>2h ago</Text>
-              </View>
-              <Text style={styles.newsHeadline}>
-                Bitcoin surges past $28k following new ETF approval rumors.
-              </Text>
-            </View>
-          ))}
-        </ScrollView>
       </ScrollView>
     </SafeAreaView>
   );
@@ -823,47 +802,6 @@ function createStyles(colors) {
   assetChange: {
     fontSize: 11,
     fontWeight: "600",
-  },
-  newsList: {
-    gap: 12,
-    paddingBottom: 8,
-  },
-  newsCard: {
-    width: 256,
-    height: 128,
-    justifyContent: "space-between",
-    padding: 16,
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: 16,
-  },
-  newsHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  newsBadge: {
-    alignSelf: "flex-start",
-    backgroundColor: "#8b5cf633",
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
-  },
-  newsBadgeText: {
-    color: colors.purple,
-    fontSize: 9,
-    fontWeight: "700",
-  },
-  newsTime: {
-    color: colors.subtle,
-    fontSize: 11,
-  },
-  newsHeadline: {
-    color: colors.text,
-    fontSize: 13,
-    fontWeight: "700",
-    lineHeight: 19,
   },
   });
 }
