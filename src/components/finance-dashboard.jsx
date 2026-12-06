@@ -22,6 +22,7 @@ import { formatUsd } from "@/services/crypto-market";
 import {
   addUserCryptoAsset,
   fetchUserCryptoAssets,
+  removeUserCryptoAsset,
 } from "@/services/user-crypto-assets";
 import {
   fetchVirtualPortfolio,
@@ -71,6 +72,7 @@ export function FinanceDashboard() {
   const [portfolioState, setPortfolioState] = useState(null);
   const [isAddCryptoVisible, setIsAddCryptoVisible] = useState(false);
   const [isBuyCryptoVisible, setIsBuyCryptoVisible] = useState(false);
+  const [removingAssetPair, setRemovingAssetPair] = useState(null);
   const preferencesBelongToUser = assetPreferences?.userId === userId;
   const selectedAssetPairs = preferencesBelongToUser
     ? assetPreferences.pairs
@@ -95,7 +97,6 @@ export function FinanceDashboard() {
     () => CRYPTO_ASSETS.filter((asset) => selectedAssetPairs.includes(asset.pair)),
     [selectedAssetPairs]
   );
-
   useEffect(() => {
     let active = true;
 
@@ -110,15 +111,9 @@ export function FinanceDashboard() {
         }
 
         const supportedPairs = new Set(CRYPTO_ASSETS.map((asset) => asset.pair));
-        const selectedPairs = new Set(DEFAULT_ASSET_PAIRS);
-        savedPairs.forEach((pair) => {
-          if (supportedPairs.has(pair)) {
-            selectedPairs.add(pair);
-          }
-        });
         setAssetPreferences({
           userId,
-          pairs: [...selectedPairs],
+          pairs: savedPairs.filter((pair) => supportedPairs.has(pair)),
           error: "",
         });
       })
@@ -172,21 +167,8 @@ export function FinanceDashboard() {
     }
 
     try {
-      await addUserCryptoAsset(accessToken, userId, pair);
-      setAssetPreferences((currentPreferences) => {
-        const currentPairs =
-          currentPreferences?.userId === userId
-            ? currentPreferences.pairs
-            : DEFAULT_ASSET_PAIRS;
-
-        return {
-          userId,
-          pairs: currentPairs.includes(pair)
-            ? currentPairs
-            : [...currentPairs, pair],
-          error: "",
-        };
-      });
+      const pairs = await addUserCryptoAsset(accessToken, userId, pair);
+      setAssetPreferences({ userId, pairs, error: "" });
     } catch (error) {
       setAssetPreferences((currentPreferences) => ({
         userId,
@@ -198,6 +180,57 @@ export function FinanceDashboard() {
       }));
       throw error;
     }
+  }
+
+  async function handleRemoveAsset(pair) {
+    if (!selectedAssetPairs.includes(pair)) {
+      return;
+    }
+
+    setRemovingAssetPair(pair);
+    try {
+      const pairs = await removeUserCryptoAsset(accessToken, userId, pair);
+      setAssetPreferences({ userId, pairs, error: "" });
+    } catch (error) {
+      setAssetPreferences((currentPreferences) => ({
+        userId,
+        pairs:
+          currentPreferences?.userId === userId
+            ? currentPreferences.pairs
+            : DEFAULT_ASSET_PAIRS,
+        error: error.message || "Unable to remove this dashboard currency.",
+      }));
+      throw error;
+    } finally {
+      setRemovingAssetPair(null);
+    }
+  }
+
+  function requestRemoveAsset(asset) {
+    const removeAsset = () => {
+      handleRemoveAsset(asset.pair).catch((error) => {
+        const message =
+          error.message || "Unable to remove this dashboard currency.";
+        if (Platform.OS === "web") {
+          globalThis.alert(message);
+        } else {
+          Alert.alert("Unable to remove cryptocurrency", message);
+        }
+      });
+    };
+    const confirmationMessage = `Remove ${asset.name} from your dashboard?`;
+
+    if (Platform.OS === "web") {
+      if (globalThis.confirm(confirmationMessage)) {
+        removeAsset();
+      }
+      return;
+    }
+
+    Alert.alert("Remove cryptocurrency?", confirmationMessage, [
+      { text: "Cancel", style: "cancel" },
+      { text: "Remove", style: "destructive", onPress: removeAsset },
+    ]);
   }
 
   async function handleBuyAsset(pair, amountCents) {
@@ -427,7 +460,11 @@ export function FinanceDashboard() {
           </Text>
         ) : null}
         <View style={styles.assetList}>
-          {assets.map((asset, index) => {
+          {assets.length === 0 ? (
+            <Text style={styles.emptyAssetMessage}>
+              No cryptocurrencies selected. Tap + Add to choose assets.
+            </Text>
+          ) : assets.map((asset, index) => {
             const ticker = priceByPair.get(asset.pair);
 
             return (
@@ -435,47 +472,63 @@ export function FinanceDashboard() {
                 key={asset.pair}
                 entering={FadeInUp.delay(150 + index * 80).springify()}
               >
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`View ${asset.name} chart`}
-                  onPress={() =>
-                    navigation.navigate("MarketChart", {
-                      pair: asset.pair,
-                      ticker: ticker ?? null,
-                    })
-                  }
-                  style={styles.assetRow}
-                >
-                  <View
-                    style={[
-                      styles.assetIcon,
-                      { backgroundColor: `${asset.color}20` },
-                    ]}
+                <View style={styles.assetRow}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`View ${asset.name} chart`}
+                    onPress={() =>
+                      navigation.navigate("MarketChart", {
+                        pair: asset.pair,
+                        ticker: ticker ?? null,
+                      })
+                    }
+                    style={styles.assetMain}
                   >
-                    <Text style={[styles.assetMark, { color: asset.color }]}>
-                      {asset.mark}
-                    </Text>
-                  </View>
-                  <View style={styles.assetDetails}>
-                    <Text style={styles.assetName}>{asset.name}</Text>
-                    <Text style={styles.assetAmount}>{asset.symbol}/USDT</Text>
-                  </View>
-                  <View style={styles.assetValue}>
-                    <Text style={styles.assetPrice}>
-                      {ticker ? formatUsd(ticker.price) : isLoading ? "Loading..." : "--"}
-                    </Text>
-                    <Text
+                    <View
                       style={[
-                        styles.assetChange,
-                        { color: (ticker?.change24h ?? 0) < 0 ? colors.red : colors.green },
+                        styles.assetIcon,
+                        { backgroundColor: `${asset.color}20` },
                       ]}
                     >
-                      {ticker
-                        ? `${ticker.change24h > 0 ? "+" : ""}${ticker.change24h.toFixed(2)}%`
-                        : "--"}
+                      <Text style={[styles.assetMark, { color: asset.color }]}>
+                        {asset.mark}
+                      </Text>
+                    </View>
+                    <View style={styles.assetDetails}>
+                      <Text style={styles.assetName}>{asset.name}</Text>
+                      <Text style={styles.assetAmount}>{asset.symbol}/USDT</Text>
+                    </View>
+                    <View style={styles.assetValue}>
+                      <Text style={styles.assetPrice}>
+                        {ticker ? formatUsd(ticker.price) : isLoading ? "Loading..." : "--"}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.assetChange,
+                          { color: (ticker?.change24h ?? 0) < 0 ? colors.red : colors.green },
+                        ]}
+                      >
+                        {ticker
+                          ? `${ticker.change24h > 0 ? "+" : ""}${ticker.change24h.toFixed(2)}%`
+                          : "--"}
+                      </Text>
+                    </View>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Remove ${asset.name} from dashboard`}
+                    disabled={removingAssetPair !== null}
+                    onPress={() => requestRemoveAsset(asset)}
+                    style={[
+                      styles.removeAssetButton,
+                      removingAssetPair !== null && styles.addCryptoButtonDisabled,
+                    ]}
+                  >
+                    <Text style={styles.removeAssetButtonText}>
+                      {removingAssetPair === asset.pair ? "Removing..." : "Remove"}
                     </Text>
-                  </View>
-                </Pressable>
+                  </Pressable>
+                </View>
               </Animated.View>
             );
           })}
@@ -683,6 +736,12 @@ function createStyles(colors) {
     gap: 8,
     marginBottom: 26,
   },
+  emptyAssetMessage: {
+    color: colors.muted,
+    fontSize: 13,
+    paddingVertical: 16,
+    textAlign: "center",
+  },
   assetRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -691,6 +750,27 @@ function createStyles(colors) {
     borderColor: colors.border,
     borderRadius: 14,
     padding: 12,
+  },
+  assetMain: {
+    alignItems: "center",
+    flexDirection: "row",
+    flex: 1,
+  },
+  removeAssetButton: {
+    alignItems: "center",
+    backgroundColor: colors.red,
+    borderColor: colors.red,
+    borderRadius: 14,
+    borderWidth: 1,
+    justifyContent: "center",
+    marginLeft: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+  },
+  removeAssetButtonText: {
+    color: "#FFFFFF",
+    fontSize: 11,
+    fontWeight: "700",
   },
   assetIcon: {
     width: 42,
