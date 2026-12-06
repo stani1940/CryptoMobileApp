@@ -1,10 +1,10 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { useState } from 'react';
 import {
   DarkTheme,
   DefaultTheme,
   NavigationContainer,
 } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { Image, StyleSheet } from 'react-native';
@@ -15,10 +15,12 @@ import { ThemeProvider, useTheme } from './src/contexts/theme-context';
 import { AnimatedSplashOverlay } from './src/components/animated-icon';
 import HomeScreen from './src/screens/HomeScreen';
 import ExploreScreen from './src/screens/ExploreScreen';
+import { MarketChartScreen } from './src/screens/MarketChartScreen';
 import LoginScreen from './src/screens/LoginScreen';
 import RegisterScreen from './src/screens/RegisterScreen';
 
 const Tab = createBottomTabNavigator();
+const Stack = createNativeStackNavigator();
 
 SplashScreen.preventAutoHideAsync();
 
@@ -35,7 +37,6 @@ export default function App() {
 function AppContent() {
   const { mode, colors } = useTheme();
   const { session } = useAuth();
-  const [authScreen, setAuthScreen] = useState('register');
   const isDark = mode === 'dark';
   const baseNavigationTheme = isDark ? DarkTheme : DefaultTheme;
   const navigationTheme = {
@@ -52,52 +53,89 @@ function AppContent() {
   return (
     <SafeAreaProvider>
       <StatusBar style={isDark ? 'light' : 'dark'} />
-      {session ? (
-        <NavigationContainer theme={navigationTheme}>
-          <Tab.Navigator
-            screenOptions={{
-              headerShown: false,
-              tabBarActiveTintColor: colors.purple,
-              tabBarInactiveTintColor: colors.text,
-              tabBarStyle: {
-                backgroundColor: colors.backgroundElement,
-                borderTopColor: colors.border,
-              },
-            }}
-          >
-            <Tab.Screen
-              name="Home"
-              component={HomeScreen}
-              options={{
-                tabBarIcon: ({ color }) => (
-                  <Image
-                    source={require('./assets/images/tabIcons/home.png')}
-                    style={[styles.tabIcon, { tintColor: color }]}
-                  />
-                ),
-              }}
-            />
-            <Tab.Screen
-              name="Explore"
-              component={ExploreScreen}
-              options={{
-                tabBarIcon: ({ color }) => (
-                  <Image
-                    source={require('./assets/images/tabIcons/explore.png')}
-                    style={[styles.tabIcon, { tintColor: color }]}
-                  />
-                ),
-              }}
-            />
-          </Tab.Navigator>
-        </NavigationContainer>
-      ) : authScreen === 'login' ? (
-        <LoginScreen onModeChange={setAuthScreen} />
-      ) : (
-        <RegisterScreen onModeChange={setAuthScreen} />
-      )}
+      <NavigationContainer theme={navigationTheme}>
+        <Stack.Navigator screenOptions={{ headerShown: false }}>
+          {session ? (
+            <>
+              <Stack.Screen name="MainTabs" component={MainTabs} />
+              <Stack.Screen
+                name="MarketChart"
+                component={MarketChartScreen}
+              />
+            </>
+          ) : (
+            <>
+              <Stack.Screen name="Register" component={RegisterRoute} />
+              <Stack.Screen name="Login" component={LoginRoute} />
+            </>
+          )}
+        </Stack.Navigator>
+      </NavigationContainer>
       <AnimatedSplashOverlay />
     </SafeAreaProvider>
+  );
+}
+
+function MainTabs() {
+  const { colors } = useTheme();
+
+  return (
+    <Tab.Navigator
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: colors.purple,
+        tabBarInactiveTintColor: colors.text,
+        tabBarStyle: {
+          backgroundColor: colors.backgroundElement,
+          borderTopColor: colors.border,
+        },
+      }}
+    >
+      <Tab.Screen
+        name="Home"
+        component={HomeScreen}
+        options={{
+          tabBarIcon: ({ color }) => (
+            <Image
+              source={require('./assets/images/tabIcons/home.png')}
+              style={[styles.tabIcon, { tintColor: color }]}
+            />
+          ),
+        }}
+      />
+      <Tab.Screen
+        name="Explore"
+        component={ExploreScreen}
+        options={{
+          tabBarIcon: ({ color }) => (
+            <Image
+              source={require('./assets/images/tabIcons/explore.png')}
+              style={[styles.tabIcon, { tintColor: color }]}
+            />
+          ),
+        }}
+      />
+    </Tab.Navigator>
+  );
+}
+
+function RegisterRoute({ navigation }) {
+  return (
+    <RegisterScreen
+      onModeChange={(mode) =>
+        navigation.navigate(mode === 'login' ? 'Login' : 'Register')
+      }
+    />
+  );
+}
+
+function LoginRoute({ navigation }) {
+  return (
+    <LoginScreen
+      onModeChange={(mode) =>
+        navigation.navigate(mode === 'register' ? 'Register' : 'Login')
+      }
+    />
   );
 }
 

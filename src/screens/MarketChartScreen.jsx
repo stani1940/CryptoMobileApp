@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -10,6 +9,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { CRYPTO_ASSETS } from '@/constants/crypto-assets';
 import { useTheme } from '@/contexts/theme-context';
 import { fetchChartData, formatUsd } from '@/services/crypto-market';
 
@@ -17,20 +17,21 @@ const intervals = ['1m', '5m', '15m', '1h', '4h', '1d'];
 const chartHeight = 200;
 const candleWidth = 14;
 
-export function MarketChartModal({ asset, ticker, visible, onClose }) {
+export function MarketChartScreen({ route, navigation }) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [interval, setInterval] = useState('1h');
   const [chartResult, setChartResult] = useState(null);
-  const pair = asset?.pair;
+  const { pair, ticker } = route.params;
+  const asset = CRYPTO_ASSETS.find((item) => item.pair === pair);
   const chartKey = `${pair ?? ''}:${interval}`;
   const hasChartResult = chartResult?.key === chartKey;
   const candles = hasChartResult ? chartResult.candles : [];
-  const isLoading = visible && Boolean(pair) && !hasChartResult;
+  const isLoading = Boolean(pair) && !hasChartResult;
   const errorMessage = hasChartResult ? chartResult.error : '';
 
   useEffect(() => {
-    if (!visible || !pair) {
+    if (!pair) {
       return undefined;
     }
 
@@ -55,138 +56,132 @@ export function MarketChartModal({ asset, ticker, visible, onClose }) {
     return () => {
       active = false;
     };
-  }, [chartKey, interval, pair, visible]);
+  }, [chartKey, interval, pair]);
 
   return (
-    <Modal
-      animationType="slide"
-      onRequestClose={onClose}
-      visible={visible}
-    >
-      <SafeAreaView style={styles.safeArea}>
-        <View style={styles.header}>
-          <View>
-            <Text style={styles.title}>{asset?.name ?? 'Market chart'}</Text>
-            <Text style={styles.pair}>{asset?.pair}</Text>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Close chart"
-            onPress={onClose}
-            style={styles.closeButton}
-          >
-            <Text style={styles.closeButtonText}>Close</Text>
-          </Pressable>
+    <SafeAreaView style={styles.safeArea}>
+      <View style={styles.header}>
+        <View>
+          <Text style={styles.title}>{asset?.name ?? 'Market chart'}</Text>
+          <Text style={styles.pair}>{asset?.pair}</Text>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Close chart"
+          onPress={() => navigation.goBack()}
+          style={styles.closeButton}
+        >
+          <Text style={styles.closeButtonText}>Close</Text>
+        </Pressable>
+      </View>
+
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.priceSummary}>
+          <Text style={styles.currentPrice}>
+            {ticker ? formatUsd(ticker.price) : '--'}
+          </Text>
+          {ticker ? (
+            <Text
+              style={[
+                styles.change,
+                { color: ticker.change24h < 0 ? colors.red : colors.green },
+              ]}
+            >
+              {ticker.change24h > 0 ? '+' : ''}
+              {ticker.change24h.toFixed(2)}% (24h)
+            </Text>
+          ) : null}
         </View>
 
-        <ScrollView contentContainerStyle={styles.content}>
-          <View style={styles.priceSummary}>
-            <Text style={styles.currentPrice}>
-              {ticker ? formatUsd(ticker.price) : '--'}
-            </Text>
-            {ticker ? (
+        <View style={styles.intervalPicker}>
+          {intervals.map((option) => (
+            <Pressable
+              key={option}
+              accessibilityRole="button"
+              accessibilityState={{ selected: interval === option }}
+              onPress={() => setInterval(option)}
+              style={[
+                styles.intervalButton,
+                interval === option && styles.activeIntervalButton,
+              ]}
+            >
               <Text
                 style={[
-                  styles.change,
-                  { color: ticker.change24h < 0 ? colors.red : colors.green },
+                  styles.intervalText,
+                  interval === option && styles.activeIntervalText,
                 ]}
               >
-                {ticker.change24h > 0 ? '+' : ''}
-                {ticker.change24h.toFixed(2)}% (24h)
+                {option}
               </Text>
-            ) : null}
-          </View>
+            </Pressable>
+          ))}
+        </View>
 
-          <View style={styles.intervalPicker}>
-            {intervals.map((option) => (
-              <Pressable
-                key={option}
-                accessibilityRole="button"
-                accessibilityState={{ selected: interval === option }}
-                onPress={() => setInterval(option)}
-                style={[
-                  styles.intervalButton,
-                  interval === option && styles.activeIntervalButton,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.intervalText,
-                    interval === option && styles.activeIntervalText,
-                  ]}
-                >
-                  {option}
+        <View style={styles.chartCard}>
+          {isLoading ? (
+            <ActivityIndicator color={colors.purple} />
+          ) : errorMessage ? (
+            <Text accessibilityRole="alert" style={styles.error}>
+              {errorMessage}
+            </Text>
+          ) : candles.length ? (
+            <View style={styles.chartContent}>
+              <View style={styles.chartBounds}>
+                <Text style={styles.chartBoundLabel}>
+                  {formatUsd(Math.max(...candles.map((candle) => candle.high)))}
                 </Text>
-              </Pressable>
-            ))}
-          </View>
-
-          <View style={styles.chartCard}>
-            {isLoading ? (
-              <ActivityIndicator color={colors.purple} />
-            ) : errorMessage ? (
-              <Text accessibilityRole="alert" style={styles.error}>
-                {errorMessage}
-              </Text>
-            ) : candles.length ? (
-              <View style={styles.chartContent}>
-                <View style={styles.chartBounds}>
-                  <Text style={styles.chartBoundLabel}>
-                    {formatUsd(Math.max(...candles.map((candle) => candle.high)))}
-                  </Text>
-                  <Text style={styles.chartBoundLabel}>
-                    {formatUsd(Math.min(...candles.map((candle) => candle.low)))}
-                  </Text>
-                </View>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={[
-                    styles.chartScrollContent,
-                    { width: candles.length * candleWidth },
-                  ]}
-                >
-                  <CandleChart candles={candles} colors={colors} styles={styles} />
-                </ScrollView>
+                <Text style={styles.chartBoundLabel}>
+                  {formatUsd(Math.min(...candles.map((candle) => candle.low)))}
+                </Text>
               </View>
-            ) : (
-              <Text style={styles.emptyChart}>No chart data available.</Text>
-            )}
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={[
+                  styles.chartScrollContent,
+                  { width: candles.length * candleWidth },
+                ]}
+              >
+                <CandleChart candles={candles} colors={colors} styles={styles} />
+              </ScrollView>
+            </View>
+          ) : (
+            <Text style={styles.emptyChart}>No chart data available.</Text>
+          )}
+        </View>
+
+        {candles.length ? (
+          <View style={styles.timeRange}>
+            <Text style={styles.timeLabel}>
+              {new Date(candles[0].timestamp).toLocaleString()}
+            </Text>
+            <Text style={styles.timeLabel}>
+              {new Date(candles[candles.length - 1].timestamp).toLocaleString()}
+            </Text>
           </View>
+        ) : null}
 
-          {candles.length ? (
-            <View style={styles.timeRange}>
-              <Text style={styles.timeLabel}>
-                {new Date(candles[0].timestamp).toLocaleString()}
-              </Text>
-              <Text style={styles.timeLabel}>
-                {new Date(candles[candles.length - 1].timestamp).toLocaleString()}
-              </Text>
-            </View>
-          ) : null}
-
-          {ticker ? (
-            <View style={styles.marketStats}>
-              <MarketStat
-                label="24h high"
-                value={formatUsd(ticker.high24h)}
-                styles={styles}
-              />
-              <MarketStat
-                label="24h low"
-                value={formatUsd(ticker.low24h)}
-                styles={styles}
-              />
-              <MarketStat
-                label="24h volume"
-                value={`${formatUsd(ticker.volume24h)} USDT`}
-                styles={styles}
-              />
-            </View>
-          ) : null}
-        </ScrollView>
-      </SafeAreaView>
-    </Modal>
+        {ticker ? (
+          <View style={styles.marketStats}>
+            <MarketStat
+              label="24h high"
+              value={formatUsd(ticker.high24h)}
+              styles={styles}
+            />
+            <MarketStat
+              label="24h low"
+              value={formatUsd(ticker.low24h)}
+              styles={styles}
+            />
+            <MarketStat
+              label="24h volume"
+              value={`${formatUsd(ticker.volume24h)} USDT`}
+              styles={styles}
+            />
+          </View>
+        ) : null}
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 

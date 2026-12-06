@@ -23,7 +23,7 @@ In the output, you'll find options to open the app in a
 - [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
 - [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
 
-Navigation is managed by [React Navigation](https://reactnavigation.org/docs/getting-started/). The tabs are configured in `App.js`; the JSX screens are in `src/screens`. The app follows the device theme by default; use the sun/moon button on the Home screen to switch between light and dark themes manually.
+Navigation is managed by [React Navigation](https://reactnavigation.org/docs/getting-started/). A native stack switches between authentication and the signed-in app, and opens the market chart with the selected pair as a route parameter. Home and Explore are bottom tabs configured in `App.js`; the JSX screens are in `src/screens`. The app follows the device theme by default; use the sun/moon button on the Home screen to switch between light and dark themes manually.
 
 ## Android build and run
 

@@ -8,10 +8,10 @@ import {
   Text,
   View,
 } from "react-native";
+import { useNavigation } from "@react-navigation/native";
 import Animated, { FadeInUp } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BalanceCard } from "@/components/balance-card";
-import { MarketChartModal } from "@/components/market-chart-modal";
 import { CRYPTO_ASSETS } from "@/constants/crypto-assets";
 import { useAuth } from "@/contexts/auth-context";
 import { useTheme } from "@/contexts/theme-context";
@@ -45,6 +45,7 @@ const DEFAULT_VIRTUAL_PORTFOLIO = {
 export function FinanceDashboard() {
   const { mode, colors, toggleTheme } = useTheme();
   const { isSigningOut, session, signOut } = useAuth();
+  const navigation = useNavigation();
   const { prices, isLoading, connectionStatus, errorMessage } = useCryptoMarket();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const accessToken = session?.access_token;
@@ -55,7 +56,6 @@ export function FinanceDashboard() {
   );
   const [assetPreferences, setAssetPreferences] = useState(null);
   const [portfolioState, setPortfolioState] = useState(null);
-  const [selectedAsset, setSelectedAsset] = useState(null);
   const [isAddCryptoVisible, setIsAddCryptoVisible] = useState(false);
   const [isBuyCryptoVisible, setIsBuyCryptoVisible] = useState(false);
   const preferencesBelongToUser = assetPreferences?.userId === userId;
@@ -425,7 +425,12 @@ export function FinanceDashboard() {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`View ${asset.name} chart`}
-                  onPress={() => setSelectedAsset(asset)}
+                  onPress={() =>
+                    navigation.navigate("MarketChart", {
+                      pair: asset.pair,
+                      ticker: ticker ?? null,
+                    })
+                  }
                   style={styles.assetRow}
                 >
                   <View
@@ -484,12 +489,6 @@ export function FinanceDashboard() {
           ))}
         </ScrollView>
       </ScrollView>
-      <MarketChartModal
-        asset={selectedAsset}
-        ticker={selectedAsset ? priceByPair.get(selectedAsset.pair) : null}
-        visible={selectedAsset !== null}
-        onClose={() => setSelectedAsset(null)}
-      />
     </SafeAreaView>
   );
 }
