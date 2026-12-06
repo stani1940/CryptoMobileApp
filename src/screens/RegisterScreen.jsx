@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   Alert,
   ActivityIndicator,
+  Image,
   Pressable,
   Platform,
   ScrollView,
@@ -11,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import * as ImagePicker from 'expo-image-picker';
 
 import { AuthHeader } from '@/components/auth-header';
 import { useAuth } from '@/contexts/auth-context';
@@ -22,7 +24,32 @@ export default function RegisterScreen({ onModeChange }) {
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [profileImageUri, setProfileImageUri] = useState(null);
   const [errorMessage, setErrorMessage] = useState('');
+
+  async function pickProfileImage() {
+    setErrorMessage('');
+
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+
+      if (!result.canceled) {
+        const imageUri = result.assets?.[0]?.uri;
+        if (!imageUri) {
+          throw new Error('The selected image could not be loaded.');
+        }
+
+        setProfileImageUri(imageUri);
+      }
+    } catch (error) {
+      setErrorMessage(error.message || 'Unable to select a profile photo.');
+    }
+  }
 
   async function handleRegister() {
     const normalizedEmail = email.trim();
@@ -46,14 +73,17 @@ export default function RegisterScreen({ onModeChange }) {
 
       if (Platform.OS === 'web') {
         globalThis.alert('Registration successful. Your account has been created.');
-        activateSession(data.session);
+        activateSession(data.session, profileImageUri);
         return;
       }
 
       Alert.alert(
         'Registration successful',
         'Your account has been created.',
-        [{ text: 'Continue', onPress: () => activateSession(data.session) }],
+        [{
+          text: 'Continue',
+          onPress: () => activateSession(data.session, profileImageUri),
+        }],
         { cancelable: false }
       );
     } catch (error) {
@@ -73,6 +103,36 @@ export default function RegisterScreen({ onModeChange }) {
           <Text style={styles.subtitle}>
             Sign up with your email and password to continue.
           </Text>
+
+          <View style={styles.profilePhotoRow}>
+            <View style={styles.profilePhoto}>
+              {profileImageUri ? (
+                <Image
+                  accessibilityLabel="Selected profile photo"
+                  source={{ uri: profileImageUri }}
+                  style={styles.profilePhotoImage}
+                />
+              ) : (
+                <Text style={styles.profilePhotoPlaceholder}>+</Text>
+              )}
+            </View>
+            <View style={styles.profilePhotoControls}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  profileImageUri ? 'Change profile photo' : 'Choose profile photo'
+                }
+                disabled={isSigningUp}
+                onPress={pickProfileImage}
+                style={styles.profilePhotoButton}
+              >
+                <Text style={styles.profilePhotoButtonText}>
+                  {profileImageUri ? 'Change photo' : 'Choose profile photo'}
+                </Text>
+              </Pressable>
+              <Text style={styles.profilePhotoHint}>Optional profile picture</Text>
+            </View>
+          </View>
 
           <Text style={styles.label}>Email</Text>
           <TextInput
@@ -159,6 +219,54 @@ function createStyles(colors) {
       fontSize: 15,
       lineHeight: 22,
       marginBottom: 32,
+    },
+    profilePhotoRow: {
+      alignItems: 'center',
+      flexDirection: 'row',
+      gap: 14,
+      marginBottom: 24,
+    },
+    profilePhoto: {
+      alignItems: 'center',
+      backgroundColor: colors.surface,
+      borderColor: colors.border,
+      borderRadius: 38,
+      borderWidth: 1,
+      height: 76,
+      justifyContent: 'center',
+      overflow: 'hidden',
+      width: 76,
+    },
+    profilePhotoImage: {
+      height: '100%',
+      width: '100%',
+    },
+    profilePhotoPlaceholder: {
+      color: colors.muted,
+      fontSize: 32,
+      fontWeight: '400',
+    },
+    profilePhotoControls: {
+      flex: 1,
+      gap: 6,
+    },
+    profilePhotoButton: {
+      alignSelf: 'flex-start',
+      backgroundColor: colors.surface,
+      borderColor: colors.border,
+      borderRadius: 16,
+      borderWidth: 1,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+    },
+    profilePhotoButtonText: {
+      color: colors.purple,
+      fontSize: 13,
+      fontWeight: '700',
+    },
+    profilePhotoHint: {
+      color: colors.subtle,
+      fontSize: 12,
     },
     label: {
       color: colors.text,

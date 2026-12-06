@@ -10,6 +10,7 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
+  const [profileImageUri, setProfileImageUri] = useState(null);
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [isSigningUp, setIsSigningUp] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
@@ -24,6 +25,7 @@ export function AuthProvider({ children }) {
       }
 
       setSession(data.session);
+      setProfileImageUri(data.session.user?.user_metadata?.avatar_url ?? null);
     } finally {
       setIsSigningIn(false);
     }
@@ -39,8 +41,9 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
-  const activateSession = useCallback((nextSession) => {
+  const activateSession = useCallback((nextSession, nextProfileImageUri = null) => {
     setSession(nextSession);
+    setProfileImageUri(nextProfileImageUri);
   }, []);
 
   const signOut = useCallback(async () => {
@@ -54,6 +57,7 @@ export function AuthProvider({ children }) {
       await signOutFromSupabase(session.access_token);
     } finally {
       setSession(null);
+      setProfileImageUri(null);
       setIsSigningOut(false);
     }
   }, [session]);
@@ -61,6 +65,7 @@ export function AuthProvider({ children }) {
   const value = useMemo(
     () => ({
       session,
+      profileImageUri,
       isSigningIn,
       isSigningUp,
       isSigningOut,
@@ -71,6 +76,7 @@ export function AuthProvider({ children }) {
     }),
     [
       session,
+      profileImageUri,
       isSigningIn,
       isSigningUp,
       isSigningOut,

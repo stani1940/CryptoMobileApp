@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Alert,
+  Image,
   Platform,
   Pressable,
   ScrollView,
@@ -45,7 +46,7 @@ const DEFAULT_VIRTUAL_PORTFOLIO = {
 
 export function FinanceDashboard() {
   const { mode, colors, toggleTheme } = useTheme();
-  const { isSigningOut, session, signOut } = useAuth();
+  const { isSigningOut, profileImageUri, session, signOut } = useAuth();
   const navigation = useNavigation();
   const { prices, isLoading, connectionStatus, errorMessage } = useCryptoMarket();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -326,7 +327,15 @@ export function FinanceDashboard() {
       <View style={styles.header}>
         <View style={styles.profile}>
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{avatarInitials}</Text>
+            {profileImageUri ? (
+              <Image
+                accessibilityLabel="Profile photo"
+                source={{ uri: profileImageUri }}
+                style={styles.avatarImage}
+              />
+            ) : (
+              <Text style={styles.avatarText}>{avatarInitials}</Text>
+            )}
           </View>
           <View>
             <Text style={styles.greeting}>GOOD MORNING</Text>
@@ -598,6 +607,11 @@ function createStyles(colors) {
     color: colors.text,
     fontSize: 16,
     fontWeight: "700",
+  },
+  avatarImage: {
+    borderRadius: 20,
+    height: "100%",
+    width: "100%",
   },
   greeting: {
     color: colors.muted,
