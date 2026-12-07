@@ -85,7 +85,7 @@ npx expo start
 
 ## Build an Android APK
 
-Download the published APK from the [v1.0.0 release](https://github.com/stani1940/CryptoMobileApp/releases/tag/v1.0.0).
+Download the published APK from the [v1.0.1 release](https://github.com/stani1940/CryptoMobileApp/releases/tag/v1.0.1).
 
 Generate the Android project, then build a release APK:
 
